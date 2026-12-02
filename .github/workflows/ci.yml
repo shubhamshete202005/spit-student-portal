@@ -1,0 +1,69 @@
+
+name: Student Portal CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+
+  # Stage 1: Check PHP syntax
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Check PHP syntax
+        run: |
+          find . -type f -name "*.php" \
+            -not -path "./.git/*" -print0 |
+            xargs -0 -r -n1 php -l
+
+  # Stage 2: Test project files
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    needs: lint
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Verify important files
+        run: |
+          test -f academics.php
+          test -f admin.php
+          test -f admin_students.php
+          echo "Student Portal file checks passed!"
+
+  # Stage 3: Package the project
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Create project package
+        run: |
+          mkdir -p build
+          tar --exclude=.git --exclude=build \
+            -czf build/student-portal.tar.gz .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-portal-build
+          path: build/student-portal.tar.gz
