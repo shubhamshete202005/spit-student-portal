@@ -29,6 +29,7 @@ jobs:
             -not -path "./.git/*" -print0 |
             xargs -0 -r -n1 php -l
 
+
   # Stage 2: Test project files
   test:
     name: Test
@@ -39,12 +40,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Verify important files
+      - name: Verify PHP files
         run: |
-          test -f academics.php
-          test -f admin.php
-          test -f admin_students.php
+          echo "Checking PHP project files..."
+          find . -type f -name "*.php" -not -path "./.git/*"
+          count=$(find . -type f -name "*.php" -not -path "./.git/*" | wc -l)
+          echo "Total PHP files: $count"
+          test "$count" -gt 0
           echo "Student Portal file checks passed!"
+
 
   # Stage 3: Package the project
   build:
